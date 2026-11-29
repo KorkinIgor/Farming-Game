@@ -1,7 +1,8 @@
 #pragma once
 #include "player.h"
+#include "entity.h"
 
-// Константы карты
+
 const int MAP_MIN_SIZE = 5;
 const int MAP_MAX_SIZE = 30;
 
@@ -24,6 +25,8 @@ struct Map {
     int height;             // rows
     int floor_count;      
     int floor_reward = 50;
+    Entity* entities;
+    int entity_count;
 };
 
 void move_menu();

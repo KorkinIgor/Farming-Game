@@ -58,7 +58,6 @@ int main() {
 			continue;
 		}
 
-		// ЗАЩИТА ОТ ВЫЛЕТА (если игрока нет)
 		if (player == NULL) {
 			printf("Сначала создайте персонажа!\n");
 			continue;
@@ -85,7 +84,6 @@ int main() {
 		}
 	}
 
-	// ВЫХОД И ОЧИСТКА ПАМЯТИ
 	if (player != NULL) {
 		printf("Память структуры игрока по адресу %p освобождена\n", (void*)player);
 		free(player);

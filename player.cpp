@@ -14,13 +14,15 @@ void init_player(Player* player) {
     player->current_day = 1;
     player->current_hour = 8;
 
+    player->attack = 5;
+    player->defense = 2;
     player->health = 100;
     player->max_health = 100;
     player->stamina = 50;
     player->max_stamina = 50;
     player->gold = 0;
 
-    // Профессия по умолчанию (чтобы не было мусора в памяти до выбора)
+    // Профессия по умолчанию
     player->profession = miner;
 
     // Стартовый инвентарь
@@ -105,12 +107,11 @@ void record_file(Player* player) {
 }
 
 void input_player_name(Player* player) {
-    cout << "Укажите имя вашего героя \n";
     fgets(player->name, sizeof(player->name), stdin);
     size_t size_name = strlen(player->name);
 
     if (size_name > 0 && player->name[size_name - 1] == '\n') {
-        player->name[size_name - 1] = '\0'; // Убираем \n
+        player->name[size_name - 1] = '\0'; // Убирает \n
     }
     else {
         printf("Ошибка ввода имени. Попробуйте снова.\n");
@@ -219,7 +220,6 @@ void time_management(Player* player) {
 
             long long total_hours = (long long)player->current_day * HOURS_IN_DAY + player->current_hour;
 
-            // Вычисляем, когда наступят ближайшие 02:00 ночи
             long long next_2am;
             if (player->current_hour < 2) {
                 next_2am = (long long)player->current_day * HOURS_IN_DAY + 2;
@@ -355,5 +355,6 @@ void create_or_reset_player(Player** player_ptr) {
     record_file(*player_ptr);
     choose_profession(*player_ptr);
     printf("Персонаж успешно создан!\n");
+    cout << "Укажите имя вашего героя \n";
     input_player_name(*player_ptr);
 }
