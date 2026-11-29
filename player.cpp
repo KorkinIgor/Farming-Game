@@ -167,6 +167,7 @@ void work(Player* player) {
 }
 
 void show_character_card(Player* player) {
+    system("cls");
     time_t now = time(0);
     tm* localTime = localtime(&now);
 
@@ -187,6 +188,7 @@ void show_character_card(Player* player) {
 }
 
 void time_management(Player* player) {
+    system("cls");
     bool in_time_menu = true;
 
     while (in_time_menu) {
@@ -205,6 +207,7 @@ void time_management(Player* player) {
 
         switch (choice) {
         case 1:
+            system("cls");
             printf("\nТекущее время -> День: %d, Время: %02d:00\n", player->current_day, player->current_hour);
             break;
 
@@ -327,6 +330,7 @@ void search_unique_items(Player* player) {
 }
 
 void create_or_reset_player(Player** player_ptr) {
+    system("cls");
     if (*player_ptr != NULL) {
         char confirm;
         printf("Пересоздать персонажа %s? (y/n): ", (*player_ptr)->name);
@@ -354,6 +358,7 @@ void create_or_reset_player(Player** player_ptr) {
     init_player(*player_ptr);
     record_file(*player_ptr);
     choose_profession(*player_ptr);
+    system("cls");
     printf("Персонаж успешно создан!\n");
     cout << "Укажите имя вашего героя \n";
     input_player_name(*player_ptr);
