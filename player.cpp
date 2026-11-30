@@ -79,6 +79,7 @@ void choose_profession(Player* player) {
 }
 
 void record_file(Player* player) {
+    system("cls");
     const char* default_names[] = { "пусто", "дерево", "камень", "семена", "ножницы", "сено", "мотыга", "золото", "железо", "навоз" };
 
     std::ifstream file("items.txt");
@@ -121,6 +122,7 @@ void input_player_name(Player* player) {
 }
 
 void write_diary(Player* player) {
+    system("cls");
     ofstream file("diary.txt", ios::app);
     file << "Игрок: " << player->name << " (" << get_profession_name(player->profession) << ")"
         << " | День: " << player->current_day << " | Время: " << player->current_hour << ":00\n";
@@ -133,6 +135,7 @@ void write_diary(Player* player) {
 }
 
 void search_item(Player* player) {
+    system("cls");
     cell_cleaning();
     char search_name[MAX_NAME_LENGTH];
     printf("Введите название предмета: ");
@@ -170,7 +173,7 @@ void show_character_card(Player* player) {
     system("cls");
     time_t now = time(0);
     tm* localTime = localtime(&now);
-
+    system("cls");
     std::cout << "\n=== " << player->name << " ===\n";
     printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d\n",
         player->health, player->max_health,
@@ -272,6 +275,7 @@ void time_management(Player* player) {
 }
 
 void change_item(Player* player) {
+    system("cls");
     printf("Укажите индекс слота (0-%d): ", MAX_INVENTORY - 1);
     int slot_index, item_index;
     if (scanf_s("%d", &slot_index) == 1) {
@@ -291,6 +295,7 @@ void change_item(Player* player) {
 }
 
 void clear_cell(Player* player) {
+    system("cls");
     printf("Укажите номер слота для очистки (0-%d): ", MAX_INVENTORY - 1);
     int slot;
     if (scanf_s("%d", &slot) == 1) {
@@ -306,6 +311,7 @@ void clear_cell(Player* player) {
 }
 
 void search_unique_items(Player* player) {
+    system("cls");
     int unique_check[MAX_INVENTORY] = { 0 };
     for (int i = 0; i < MAX_INVENTORY; i++) {
         if (player->inventory[i] != 0) {

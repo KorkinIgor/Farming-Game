@@ -9,11 +9,13 @@
 using namespace std;
 
 void cell_cleaning() {
+	system("cls");
 	printf("Некорректный ввод. Нажмите Enter для продолжения...\n");
 	while (getchar() != '\n');
 }
 
 void parser() {
+	system("cls");
 	ifstream file("input.txt");
 	if (!file.is_open()) {
 		printf("Не удалось открыть файл input.txt\n");
