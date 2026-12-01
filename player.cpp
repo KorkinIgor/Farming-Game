@@ -21,6 +21,8 @@ void init_player(Player* player) {
     player->stamina = 50;
     player->max_stamina = 50;
     player->gold = 0;
+    player->crit_chance = 25;
+    player->dodge_chance = 25;
 
     // Профессия по умолчанию
     player->profession = miner;

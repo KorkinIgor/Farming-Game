@@ -17,4 +17,6 @@ struct Entity {
     int attack;        
     int defense;       
     int drop_item_id;  
+    int crit_chance;
+    int dodge_chance;
 };

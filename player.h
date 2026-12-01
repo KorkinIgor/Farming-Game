@@ -22,6 +22,8 @@ struct Player {
     int current_day;
     int current_hour;
 
+    int crit_chance;
+    int dodge_chance;
     int attack;
     int defense;
     int health;

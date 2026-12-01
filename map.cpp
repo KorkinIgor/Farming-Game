@@ -36,16 +36,14 @@ bool is_wall(const Map* map, int pos_y, int pos_x) {
 void trip_character(Player* player) {
     bool in_trip = true;
     bool is_fall = false;
-
-    // --- СТАТИСТИКА ДЛЯ ДНЕВНИКА ---
     int trip_resources = 0;
     int trip_monsters = 0;
-    int max_floor_reached = 1; // Запоминаем, до какого этажа дошли
-    int start_day = player->current_day; // Запоминаем день начала похода
+    int max_floor_reached = 1;
 
     Map* map = (Map*)malloc(sizeof(Map));
     map->floor_count = 1;
     map->floor_reward = 50;
+    string last_message = "Вы вошли в подземелье. Найдите дверь (D) или выход (U).";
 
     while (in_trip) {
         max_floor_reached = map->floor_count; // Обновляем максимальный этаж
@@ -124,27 +122,26 @@ void trip_character(Player* player) {
             if (scale < 1) scale = 1;
 
             if (r < 35) {
-                ent.type = ENT_TREE; ent.max_hp = 10 * scale; ent.hp = ent.max_hp; ent.attack = 0; ent.defense = 0; ent.drop_item_id = 1; map->grid[ey][ex] = 'T';
+                ent.type = ENT_TREE; ent.max_hp = 10 * scale; ent.hp = ent.max_hp; ent.attack = 0; ent.defense = 0; ent.drop_item_id = 1; ent.crit_chance = 0; ent.dodge_chance = 0; map->grid[ey][ex] = 'T';
             }
             else if (r < 65) {
-                ent.type = ENT_ROCK; ent.max_hp = 15 * scale; ent.hp = ent.max_hp; ent.attack = 0; ent.defense = 0; ent.drop_item_id = 2; map->grid[ey][ex] = 'R';
+                ent.type = ENT_ROCK; ent.max_hp = 15 * scale; ent.hp = ent.max_hp; ent.attack = 0; ent.defense = 0; ent.drop_item_id = 2; ent.crit_chance = 0; ent.dodge_chance = 0; map->grid[ey][ex] = 'R';
             }
             else if (r < 80) {
-                ent.type = ENT_HEAL; ent.max_hp = 1; ent.hp = 1; ent.attack = 0; ent.defense = 0; ent.drop_item_id = 0; map->grid[ey][ex] = '+';
+                ent.type = ENT_HEAL; ent.max_hp = 1; ent.hp = 1; ent.attack = 0; ent.defense = 0; ent.drop_item_id = 0;ent.crit_chance = 0; ent.dodge_chance = 0; map->grid[ey][ex] = '+';
             }
             else {
-                ent.type = ENT_MONSTER; ent.max_hp = 20 * scale; ent.hp = ent.max_hp; ent.attack = 3 * scale; ent.defense = 1 * scale; ent.drop_item_id = 0; map->grid[ey][ex] = 'M';
+                ent.type = ENT_MONSTER; ent.max_hp = 20 * scale; ent.hp = ent.max_hp; ent.attack = 3 * scale; ent.defense = 1 * scale; ent.drop_item_id = 0; ent.crit_chance = 25; ent.dodge_chance = 25; map->grid[ey][ex] = 'M';
             }
             map->entities[map->entity_count] = ent;
             map->entity_count++;
         }
 
         char last_char = CELL_EMPTY;
-        string last_message = "Вы вошли в подземелье. Найдите дверь (D) или выход (U).";
         bool end_sub_trip = false;
 
         while (!end_sub_trip) {
-            // ФАЗА 3: ОТРИСОВКА (RENDER)
+            //ОТРИСОВКА
             system("cls");
             show_map(map);
 
@@ -153,11 +150,10 @@ void trip_character(Player* player) {
                 << "| Золото:" << player->gold
                 << "| Этаж:" << map->floor_count
                 << "| Время:" << player->current_hour << "\n";
-            // Вывод строки события под HUD (как в задании)
             cout << "Последнее событие: " << last_message << "\n";
             move_menu();
 
-            // ФАЗА 1: ВВОД (INPUT)
+            //ВВОД
             char move_step;
             cout << "Ходите: ";
             cin >> move_step;
@@ -178,7 +174,7 @@ void trip_character(Player* player) {
                     last_message = "Вы успешно покинули локацию!";
                 }
 
-                // ФАЗА 2: ОБНОВЛЕНИЕ (UPDATE)
+                //ОБНОВЛЕНИ
                 if (!is_wall(map, next_y, next_x)) {
                     char target_cell = map->grid[next_y][next_x];
 
@@ -225,20 +221,56 @@ void trip_character(Player* player) {
                                     target->hp = 0;
                                 }
                                 else if (target->type == ENT_MONSTER) {
-                                    int dmg_to_monster = player->attack - (target->defense / 2);
-                                    if (dmg_to_monster < 1) dmg_to_monster = 1;
-                                    target->hp -= dmg_to_monster;
+                                    int dmg_to_monster;
+                                    string message_attack_player;
+                                    int r_dodge_chance_monster = rand() % 100;
+                                    if (r_dodge_chance_monster <= target->dodge_chance) {
+                                        message_attack_player = "Вы не нанесли урона, miss. ";
+                                        dmg_to_monster = 0;
 
-                                    int dmg_to_player = target->attack - (player->defense / 2);
-                                    if (dmg_to_player < 1) dmg_to_player = 1;
+                                    }
+                                    else {
+                                        int r_crit_chance_player = rand() % 100;
+                                        if (r_crit_chance_player <= player->crit_chance) {
+                                            dmg_to_monster = player->attack*3 - (target->defense / 2);
+                                            message_attack_player = "Вам выпал крит! Вы нанесли : " + to_string(dmg_to_monster)+ " урона. ";
+                                        }
+                                        else{
+                                            dmg_to_monster = player->attack - (target->defense / 2);
+                                            if (dmg_to_monster < 1) dmg_to_monster = 1;
+                                            message_attack_player = "Вы нанесли " + to_string(dmg_to_monster)+ " урона. ";
+                                        }
+                                    }
+                                    target->hp -= dmg_to_monster;
+                                    int dmg_to_player;
+                                    int r_dodge_chance_player = rand() % 100;
+                                    string message_attack_monster;
+                                    if (r_dodge_chance_player <= player->dodge_chance) {
+                                        dmg_to_player = 0;
+                                        message_attack_monster = "Монстру выпал miss, он не нанес урон";
+                                    }
+                                    else {
+                                        int r_crit_chance_monster = rand() % 100;
+                                        if (r_crit_chance_monster <= target->crit_chance) {
+                                            dmg_to_player = target->attack * 3 - (player->defense / 2);
+                                            message_attack_monster = "Монстру выпал крит!он нанес: " + to_string(dmg_to_player) + " урона";
+                                        }
+                                        else {
+                                            dmg_to_player = target->attack - (player->defense / 2);
+                                            if (dmg_to_player < 1) dmg_to_player = 1;
+                                            message_attack_monster = "Монстр нанес вам " + to_string(dmg_to_player) + " урона";
+
+
+                                        }
+                                    }
                                     player->health -= dmg_to_player;
 
-                                    last_message = "Вы нанесли " + to_string(dmg_to_monster) + " урона. Монстр нанес вам " + to_string(dmg_to_player);
+                                    last_message = message_attack_player + message_attack_monster;
 
                                     if (target->hp <= 0) {
                                         player->gold += 50;
                                         last_message += ". Монстр повержен (+50 золота)!";
-                                        trip_monsters++; // <--- СЧИТАЕМ МОНСТРА
+                                        trip_monsters++;
 
                                         if (rand() % 100 < 40) {
                                             int empty_slot = -1;
@@ -249,7 +281,7 @@ void trip_character(Player* player) {
                                                 int trophy_id = 8;
                                                 player->inventory[empty_slot] = trophy_id;
                                                 last_message += " Выпал трофей: " + string(player->index_item_array[trophy_id]) + "!";
-                                                trip_resources++; // Трофей тоже считается добычей
+                                                trip_resources++;
                                             }
                                         }
                                         map->grid[target->y][target->x] = CELL_EMPTY;
@@ -329,13 +361,11 @@ void trip_character(Player* player) {
         free(map->entities);
     }
 
-    // ==========================================
-    // ЗАПИСЬ В ДНЕВНИК (после окончания похода)
-    // ==========================================
-    ofstream diary("diary.txt", ios::app); // Открываем в режиме добавления
+    // ЗАПИСЬ В ДНЕВНИК
+    ofstream diary("diary.txt", ios::app);
     if (diary.is_open()) {
         diary << "\n--- Отчет о походе ---\n";
-        diary << "Дата: " << player->current_day << "\n";
+        diary << "День: " << player->current_day << "\n";
         diary << "Максимальная глубина: Этаж " << max_floor_reached << "\n";
         diary << "Добыто ресурсов/трофеев: " << trip_resources << "\n";
         diary << "Побеждено монстров: " << trip_monsters << "\n";
