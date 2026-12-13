@@ -71,7 +71,7 @@ void choose_profession(Player* player) {
 
 void record_file(Player* player) {
     const char* default_names[] = { "пусто", "дерево", "камень", "семена", "ножницы", "сено", "мотыга", "золото", "железо", "навоз" };
-    FILE* file = fopen("items.txt", "r");
+    FILE* file = fopen("data/items.txt", "r");
 
     if (file == NULL) {
         printf("Файл items.txt не найден!\nЗагружены стандартные названия.\n");
@@ -111,7 +111,7 @@ void input_player_name(Player* player) {
 }
 
 void write_diary(Player* player) {
-    FILE* file = fopen("diary.txt", "a");
+    FILE* file = fopen("data/diary.txt", "a");
     if (file) {
         fprintf(file, "Игрок: %s (%s) | День: %d | Время: %d:00\n",
             player->name, get_profession_name(player->profession),

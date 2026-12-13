@@ -1,6 +1,7 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "utils.h"
 #include <stdio.h>
+#include <string.h> 
 
 void cell_cleaning(void) {
     int c;
