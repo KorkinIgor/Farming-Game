@@ -1,33 +1,26 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "player.h"
 #include "utils.h"
-#include <iostream>
-#include <fstream>
-#include <cstring>
-#include <sstream>
-#include <cstdio>
-#include <ctime>
-
-using namespace std;
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 void init_player(Player* player) {
     player->current_day = 1;
     player->current_hour = 8;
-
-    player->attack = 5;
-    player->defense = 2;
     player->health = 100;
     player->max_health = 100;
     player->stamina = 50;
     player->max_stamina = 50;
     player->gold = 0;
-    player->crit_chance = 25;
-    player->dodge_chance = 25;
-
-    // Профессия по умолчанию
+    player->attack = 5;
+    player->defense = 2;
     player->profession = miner;
+    player->x = 0;
+    player->y = 0;
+    player->name[0] = '\0';
 
-    // Стартовый инвентарь
     int default_inv[MAX_INVENTORY] = { 1, 2, 2, 2, 3, 3, 4, 6, 0, 0 };
     for (int i = 0; i < MAX_INVENTORY; i++) {
         player->inventory[i] = default_inv[i];
@@ -36,14 +29,10 @@ void init_player(Player* player) {
 
 const char* get_profession_name(Profession prof) {
     switch (prof) {
-    case miner:
-        return "Шахтер";
-    case scout:
-        return "Разведчик";
-    case banker:
-        return "Банкир";
-    default:
-        return "Неизвестно";
+    case miner:  return "Шахтер";
+    case scout:  return "Разведчик";
+    case banker: return "Банкир";
+    default:     return "Неизвестно";
     }
 }
 
@@ -55,13 +44,13 @@ void choose_profession(Player* player) {
     printf("> ");
 
     int choice;
-    if (scanf_s("%d", &choice) != 1 || choice < 0 || choice > 2) {
+    if (scanf("%d", &choice) != 1 || choice < 0 || choice > 2) {
         printf("Неверный ввод! По умолчанию выбран Шахтер.\n");
         cell_cleaning();
         player->profession = miner;
     }
     else {
-        player->profession = static_cast<Profession>(choice);
+        player->profession = (Profession)choice;
     }
 
     switch (player->profession) {
@@ -81,11 +70,10 @@ void choose_profession(Player* player) {
 }
 
 void record_file(Player* player) {
-    system("cls");
     const char* default_names[] = { "пусто", "дерево", "камень", "семена", "ножницы", "сено", "мотыга", "золото", "железо", "навоз" };
+    FILE* file = fopen("items.txt", "r");
 
-    std::ifstream file("items.txt");
-    if (!file.is_open()) {
+    if (file == NULL) {
         printf("Файл items.txt не найден!\nЗагружены стандартные названия.\n");
         for (int i = 0; i < MAX_ITEMS_COUNT; ++i) {
             strncpy(player->index_item_array[i], default_names[i], MAX_ITEM_NAME - 1);
@@ -94,27 +82,26 @@ void record_file(Player* player) {
         return;
     }
 
-    string line;
-    while (getline(file, line)) {
-        istringstream iss(line);
+    char line[256];
+    while (fgets(line, sizeof(line), file)) {
         int id;
-        std::string name;
-        if (iss >> id >> name) {
+        char name[MAX_ITEM_NAME];
+        if (sscanf(line, "%d %s", &id, name) == 2) {
             if (id >= 0 && id < MAX_ITEMS_COUNT) {
-                strncpy(player->index_item_array[id], name.c_str(), MAX_ITEM_NAME - 1);
+                strncpy(player->index_item_array[id], name, MAX_ITEM_NAME - 1);
                 player->index_item_array[id][MAX_ITEM_NAME - 1] = '\0';
             }
         }
     }
-    file.close();
+    fclose(file);
 }
 
 void input_player_name(Player* player) {
+    printf("Укажите имя вашего фермера: \n");
     fgets(player->name, sizeof(player->name), stdin);
     size_t size_name = strlen(player->name);
-
     if (size_name > 0 && player->name[size_name - 1] == '\n') {
-        player->name[size_name - 1] = '\0'; // Убирает \n
+        player->name[size_name - 1] = '\0';
     }
     else {
         printf("Ошибка ввода имени. Попробуйте снова.\n");
@@ -124,20 +111,21 @@ void input_player_name(Player* player) {
 }
 
 void write_diary(Player* player) {
-    system("cls");
-    ofstream file("diary.txt", ios::app);
-    file << "Игрок: " << player->name << " (" << get_profession_name(player->profession) << ")"
-        << " | День: " << player->current_day << " | Время: " << player->current_hour << ":00\n";
-    file << "Здоровье: " << player->health << "/" << player->max_health << " | Золото: " << player->gold << "\n";
-    for (int i = 0; i < MAX_INVENTORY; i++) {
-        file << "Слот " << i << ": " << player->index_item_array[player->inventory[i]] << "\n";
+    FILE* file = fopen("diary.txt", "a");
+    if (file) {
+        fprintf(file, "Игрок: %s (%s) | День: %d | Время: %d:00\n",
+            player->name, get_profession_name(player->profession),
+            player->current_day, player->current_hour);
+        fprintf(file, "Здоровье: %d/%d | Золото: %d\n", player->health, player->max_health, player->gold);
+        for (int i = 0; i < MAX_INVENTORY; i++) {
+            fprintf(file, "Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
+        }
+        fclose(file);
+        printf("Записано в дневник!\n");
     }
-    printf("Записано в дневник!\n");
-    file.close();
 }
 
 void search_item(Player* player) {
-    system("cls");
     cell_cleaning();
     char search_name[MAX_NAME_LENGTH];
     printf("Введите название предмета: ");
@@ -158,9 +146,8 @@ void search_item(Player* player) {
 void work(Player* player) {
     printf("Сколько часов вы хотите поработать?: ");
     int working_hours;
-    if (scanf_s("%d", &working_hours) == 1 && working_hours > 0) {
+    if (scanf("%d", &working_hours) == 1 && working_hours > 0) {
         player->current_hour += working_hours;
-
         while (player->current_hour >= HOURS_IN_DAY) {
             player->current_day += 1;
             player->current_hour -= HOURS_IN_DAY;
@@ -171,31 +158,35 @@ void work(Player* player) {
     }
 }
 
+void show_inventory(Player* player) {
+    printf("\n--- Инвентарь ---\n");
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        printf("Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
+    }
+    printf("-----------------\n");
+}
+
 void show_character_card(Player* player) {
-    system("cls");
-    time_t now = time(0);
-    tm* localTime = localtime(&now);
-    system("cls");
-    std::cout << "\n=== " << player->name << " ===\n";
+    time_t now = time(NULL);
+    struct tm* localTime = localtime(&now);
+
+    printf("\n=== %s ===\n", player->name);
+    printf("Профессия: %s\n", get_profession_name(player->profession));
     printf("HP: %d/%d | Выносливость: %d/%d | Золото: %d\n",
         player->health, player->max_health,
         player->stamina, player->max_stamina,
         player->gold);
-
     printf("--- Инвентарь ---\n");
     for (int i = 0; i < MAX_INVENTORY; i++) {
         printf("Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
     }
-
     printf("\nРеальное время на компьютере:\n");
     printf("%02d.%02d.%d\n", localTime->tm_mday, localTime->tm_mon + 1, localTime->tm_year + 1900);
     printf("%02d:%02d:%02d\n", localTime->tm_hour, localTime->tm_min, localTime->tm_sec);
 }
 
 void time_management(Player* player) {
-    system("cls");
     bool in_time_menu = true;
-
     while (in_time_menu) {
         printf("\n--- Управление временем ---\n");
         printf("1 - Посмотреть на часы\n");
@@ -205,29 +196,24 @@ void time_management(Player* player) {
         printf("> ");
 
         int choice;
-        if (scanf_s("%d", &choice) != 1) {
+        if (scanf("%d", &choice) != 1) {
             cell_cleaning();
             continue;
         }
 
         switch (choice) {
         case 1:
-            system("cls");
             printf("\nТекущее время -> День: %d, Время: %02d:00\n", player->current_day, player->current_hour);
             break;
-
         case 2: {
             printf("Сколько часов вы хотите пропустить? (от 1): ");
             int hours_to_skip;
-
-            if (scanf_s("%d", &hours_to_skip) != 1 || hours_to_skip < 1) {
+            if (scanf("%d", &hours_to_skip) != 1 || hours_to_skip < 1) {
                 printf("Ошибка: нужно ввести целое число больше 0.\n");
                 cell_cleaning();
                 break;
             }
-
             long long total_hours = (long long)player->current_day * HOURS_IN_DAY + player->current_hour;
-
             long long next_2am;
             if (player->current_hour < 2) {
                 next_2am = (long long)player->current_day * HOURS_IN_DAY + 2;
@@ -235,7 +221,6 @@ void time_management(Player* player) {
             else {
                 next_2am = (long long)(player->current_day + 1) * HOURS_IN_DAY + 2;
             }
-
             long long target_total_hours = total_hours + hours_to_skip;
 
             if (target_total_hours > next_2am) {
@@ -244,31 +229,20 @@ void time_management(Player* player) {
             else {
                 player->current_day = target_total_hours / HOURS_IN_DAY;
                 player->current_hour = target_total_hours % HOURS_IN_DAY;
-                printf("Вы подождали %d ч. Текущее время -> День: %d, Время: %02d:00\n",
-                    hours_to_skip, player->current_day, player->current_hour);
-
-                if (player->current_hour == 2) {
-                    printf("Уже 2 часа ночи! Пора ложиться спать.\n");
-                }
+                printf("Вы подождали %d ч. Текущее время -> День: %d, Время: %02d:00\n", hours_to_skip, player->current_day, player->current_hour);
             }
             break;
         }
-
         case 3:
             player->current_day++;
             player->current_hour = 8;
-
             player->health = player->max_health;
             player->stamina = player->max_stamina;
-
-            printf("\nДоброе утро! Наступил День: %d, Время: 08:00\n", player->current_day);
-            printf("Здоровье и выносливость полностью восстановлены.\n");
+            printf("\nВы отлично выспались! Наступил День: %d, Время: 08:00\n", player->current_day);
             break;
-
         case 0:
             in_time_menu = false;
             break;
-
         default:
             printf("Такого пункта нет.\n");
             break;
@@ -277,12 +251,11 @@ void time_management(Player* player) {
 }
 
 void change_item(Player* player) {
-    system("cls");
     printf("Укажите индекс слота (0-%d): ", MAX_INVENTORY - 1);
     int slot_index, item_index;
-    if (scanf_s("%d", &slot_index) == 1) {
+    if (scanf("%d", &slot_index) == 1) {
         printf("Укажите индекс нового предмета (0-%d): ", MAX_ITEMS_COUNT - 1);
-        if (scanf_s("%d", &item_index) == 1) {
+        if (scanf("%d", &item_index) == 1) {
             if ((slot_index >= 0 && slot_index < MAX_INVENTORY) && (item_index >= 0 && item_index < MAX_ITEMS_COUNT)) {
                 player->inventory[slot_index] = item_index;
                 printf("Предмет заменен.\n");
@@ -297,10 +270,9 @@ void change_item(Player* player) {
 }
 
 void clear_cell(Player* player) {
-    system("cls");
     printf("Укажите номер слота для очистки (0-%d): ", MAX_INVENTORY - 1);
     int slot;
-    if (scanf_s("%d", &slot) == 1) {
+    if (scanf("%d", &slot) == 1) {
         if (slot >= 0 && slot < MAX_INVENTORY) {
             player->inventory[slot] = 0;
             printf("Слот очищен.\n");
@@ -313,7 +285,6 @@ void clear_cell(Player* player) {
 }
 
 void search_unique_items(Player* player) {
-    system("cls");
     int unique_check[MAX_INVENTORY] = { 0 };
     for (int i = 0; i < MAX_INVENTORY; i++) {
         if (player->inventory[i] != 0) {
@@ -338,11 +309,10 @@ void search_unique_items(Player* player) {
 }
 
 void create_or_reset_player(Player** player_ptr) {
-    system("cls");
     if (*player_ptr != NULL) {
         char confirm;
         printf("Пересоздать персонажа %s? (y/n): ", (*player_ptr)->name);
-        scanf_s(" %c", &confirm, 1);
+        scanf(" %c", &confirm);
 
         if (confirm == 'y' || confirm == 'Y') {
             printf("Память структуры игрока по адресу %p освобождена\n", (void*)(*player_ptr));
@@ -357,7 +327,6 @@ void create_or_reset_player(Player** player_ptr) {
     }
 
     *player_ptr = (Player*)malloc(sizeof(Player));
-
     if (*player_ptr == NULL) {
         printf("Ошибка выделения памяти!\n");
         return;
@@ -365,9 +334,7 @@ void create_or_reset_player(Player** player_ptr) {
 
     init_player(*player_ptr);
     record_file(*player_ptr);
-    choose_profession(*player_ptr);
-    system("cls");
-    printf("Персонаж успешно создан!\n");
-    cout << "Укажите имя вашего героя \n";
     input_player_name(*player_ptr);
+    choose_profession(*player_ptr);
+    printf("Персонаж успешно создан!\n");
 }
