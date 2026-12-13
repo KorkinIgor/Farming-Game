@@ -25,6 +25,17 @@ void init_player(Player* player) {
     for (int i = 0; i < MAX_INVENTORY; i++) {
         player->inventory[i] = default_inv[i];
     }
+
+    player->stats.total_steps = 0;
+    player->stats.trees_cut = 0;
+    player->stats.rocks_mined = 0;
+    player->stats.heals_collected = 0;
+    player->stats.monsters_killed = 0;
+    player->stats.max_depth = 0;
+    player->stats.max_damage_dealt = 0;
+    player->stats.max_damage_taken = 0;
+    player->stats.min_floor_time = 999999.0;
+    player->stats.total_time_played = 0;
 }
 
 const char* get_profession_name(Profession prof) {
@@ -96,16 +107,25 @@ void record_file(Player* player) {
     fclose(file);
 }
 
+void show_inventory(Player* player) {
+    printf("\n--- Инвентарь ---\n");
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        printf("Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
+    }
+    printf("-----------------\n");
+}
+
 void input_player_name(Player* player) {
     printf("Укажите имя вашего фермера: \n");
     fgets(player->name, sizeof(player->name), stdin);
     size_t size_name = strlen(player->name);
+
     if (size_name > 0 && player->name[size_name - 1] == '\n') {
         player->name[size_name - 1] = '\0';
     }
-    else {
-        printf("Ошибка ввода имени. Попробуйте снова.\n");
-        cell_cleaning();
+
+    if (strlen(player->name) == 0) {
+        printf("Имя не может быть пустым! Попробуйте снова.\n");
         input_player_name(player);
     }
 }
@@ -156,14 +176,6 @@ void work(Player* player) {
     else {
         cell_cleaning();
     }
-}
-
-void show_inventory(Player* player) {
-    printf("\n--- Инвентарь ---\n");
-    for (int i = 0; i < MAX_INVENTORY; i++) {
-        printf("Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
-    }
-    printf("-----------------\n");
 }
 
 void show_character_card(Player* player) {
@@ -308,11 +320,39 @@ void search_unique_items(Player* player) {
     }
 }
 
+void show_stats(Player* player) {
+    printf("\n=== СТАТИСТИКА ИГРОКА: %s ===\n", player->name);
+    printf("Сделано шагов: %d\n", player->stats.total_steps);
+    printf("Срублено деревьев: %d\n", player->stats.trees_cut);
+    printf("Добыто камней: %d\n", player->stats.rocks_mined);
+    printf("Собрано аптечек: %d\n", player->stats.heals_collected);
+    printf("Побеждено монстров: %d\n", player->stats.monsters_killed);
+    printf("Максимальная глубина: Этаж %d\n", player->stats.max_depth);
+    printf("Макс. нанесенный урон: %d\n", player->stats.max_damage_dealt);
+    printf("Макс. полученный урон: %d\n", player->stats.max_damage_taken);
+
+    if (player->stats.min_floor_time < 999999.0) {
+        printf("Рекорд скорости этажа: %.1f сек.\n", player->stats.min_floor_time);
+    }
+    else {
+        printf("Рекорд скорости этажа: -\n");
+    }
+
+    int hours = (int)player->stats.total_time_played / 3600;
+    int minutes = ((int)player->stats.total_time_played % 3600) / 60;
+    int seconds = (int)player->stats.total_time_played % 60;
+    printf("Общее время в игре: %dч %dм %dс\n", hours, minutes, seconds);
+    printf("==========================\n");
+}
+
 void create_or_reset_player(Player** player_ptr) {
     if (*player_ptr != NULL) {
         char confirm;
         printf("Пересоздать персонажа %s? (y/n): ", (*player_ptr)->name);
         scanf(" %c", &confirm);
+
+        int c;
+        while ((c = getchar()) != '\n' && c != EOF);
 
         if (confirm == 'y' || confirm == 'Y') {
             printf("Память структуры игрока по адресу %p освобождена\n", (void*)(*player_ptr));
@@ -321,7 +361,6 @@ void create_or_reset_player(Player** player_ptr) {
         }
         else {
             printf("Создание отменено.\n");
-            cell_cleaning();
             return;
         }
     }
@@ -337,4 +376,99 @@ void create_or_reset_player(Player** player_ptr) {
     input_player_name(*player_ptr);
     choose_profession(*player_ptr);
     printf("Персонаж успешно создан!\n");
+}
+
+void save_game(Player* player) {
+    if (player == NULL) return;
+    FILE* file = fopen("data/save.txt", "w");
+    if (!file) {
+        printf("Ошибка: Не удалось создать файл сохранения!\n");
+        return;
+    }
+
+    fprintf(file, "%s\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n",
+        player->name, player->profession, player->current_day, player->current_hour,
+        player->health, player->max_health, player->stamina, player->max_stamina,
+        player->gold, player->attack, player->defense, player->x);
+    fprintf(file, "%d\n", player->y);
+
+    fprintf(file, "%d\n%d\n%d\n%d\n%d\n%d\n%d\n%d\n%lf\n%lf\n",
+        player->stats.total_steps, player->stats.trees_cut, player->stats.rocks_mined,
+        player->stats.heals_collected, player->stats.monsters_killed, player->stats.max_depth,
+        player->stats.max_damage_dealt, player->stats.max_damage_taken,
+        player->stats.min_floor_time, player->stats.total_time_played);
+
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        fprintf(file, "%d ", player->inventory[i]);
+    }
+    fprintf(file, "\n");
+
+    fclose(file);
+    printf("Игра успешно сохранена в текстовый файл (data/save.txt)!\n");
+}
+
+bool load_game(Player** player_ptr) {
+    FILE* file = fopen("data/save.txt", "r");
+    if (!file) {
+        printf("Ошибка: Файл сохранения не найден! Начните новую игру.\n");
+        return false;
+    }
+
+    if (*player_ptr != NULL) {
+        printf("Освобождение памяти текущего персонажа по адресу %p...\n", (void*)*player_ptr);
+        free(*player_ptr);
+        *player_ptr = NULL;
+    }
+
+    *player_ptr = (Player*)malloc(sizeof(Player));
+    if (*player_ptr == NULL) {
+        fclose(file);
+        return false;
+    }
+
+    if (fgets((*player_ptr)->name, MAX_NAME_LENGTH, file) == NULL) {
+        free(*player_ptr); *player_ptr = NULL; fclose(file); return false;
+    }
+    (*player_ptr)->name[strcspn((*player_ptr)->name, "\n")] = 0;
+
+    int read_check = 0;
+    read_check += fscanf(file, "%d", &(*player_ptr)->profession);
+    read_check += fscanf(file, "%d", &(*player_ptr)->current_day);
+    read_check += fscanf(file, "%d", &(*player_ptr)->current_hour);
+    read_check += fscanf(file, "%d", &(*player_ptr)->health);
+    read_check += fscanf(file, "%d", &(*player_ptr)->max_health);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stamina);
+    read_check += fscanf(file, "%d", &(*player_ptr)->max_stamina);
+    read_check += fscanf(file, "%d", &(*player_ptr)->gold);
+    read_check += fscanf(file, "%d", &(*player_ptr)->attack);
+    read_check += fscanf(file, "%d", &(*player_ptr)->defense);
+    read_check += fscanf(file, "%d", &(*player_ptr)->x);
+    read_check += fscanf(file, "%d", &(*player_ptr)->y);
+
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.total_steps);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.trees_cut);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.rocks_mined);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.heals_collected);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.monsters_killed);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.max_depth);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.max_damage_dealt);
+    read_check += fscanf(file, "%d", &(*player_ptr)->stats.max_damage_taken);
+    read_check += fscanf(file, "%lf", &(*player_ptr)->stats.min_floor_time);
+    read_check += fscanf(file, "%lf", &(*player_ptr)->stats.total_time_played);
+
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        read_check += fscanf(file, "%d", &(*player_ptr)->inventory[i]);
+    }
+
+    fclose(file);
+
+    if (read_check < 32) {
+        printf("Ошибка: Файл сохранения поврежден!\n");
+        free(*player_ptr); *player_ptr = NULL;
+        return false;
+    }
+
+    record_file(*player_ptr);
+    printf("Персонаж успешно загружен!\n");
+    return true;
 }

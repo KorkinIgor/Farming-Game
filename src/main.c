@@ -3,10 +3,12 @@
 #include <stdlib.h>
 #include <time.h>
 #include <windows.h>
+#include <locale.h>
+#include <string.h>
+#include <ctype.h>
 #include "player.h"
 #include "map.h"
 #include "utils.h"
-#include <locale.h>
 
 void menu_entry(void) {
     printf("\nВыберите команду:\n");
@@ -22,6 +24,9 @@ void menu_entry(void) {
     printf("9 - записать в дневник\n");
     printf("10 - парсинг файлов\n");
     printf("11 - отправиться в приключение\n");
+    printf("[S] - Сохранить персонажа\n");
+    printf("[L] - Загрузить персонажа\n");
+    printf("[P] - Показать статистику\n");
     printf("> ");
 }
 
@@ -32,23 +37,52 @@ int main(void) {
     SetConsoleOutputCP(1251);
 
     Player* player = NULL;
+
     bool is_game = true;
 
     while (is_game) {
         menu_entry();
 
-        int choice;
-        if (scanf("%d", &choice) != 1) {
+        char input[10];
+        if (scanf("%9s", input) != 1) {
             cell_cleaning();
             continue;
         }
 
-        // Очистка буфера после ввода числа
         int c;
         while ((c = getchar()) != '\n' && c != EOF);
 
+        if (strlen(input) == 1 && isalpha(input[0])) {
+            char cmd = toupper(input[0]);
+
+            if (cmd == 'S') {
+                if (player != NULL) save_game(player);
+                else printf("Сначала создайте персонажа!\n");
+                continue;
+            }
+            else if (cmd == 'L') {
+                load_game(&player);
+                continue;
+            }
+            else if (cmd == 'P') {
+                if (player != NULL) show_stats(player);
+                else printf("Сначала создайте персонажа!\n");
+                continue;
+            }
+            else {
+                printf("Неизвестная команда!\n");
+                continue;
+            }
+        }
+
+        int choice = atoi(input);
+
         if (choice == 0) {
             is_game = false;
+            if (player != NULL) {
+                printf("Автосохранение перед выходом...\n");
+                save_game(player);
+            }
             continue;
         }
 
@@ -58,7 +92,7 @@ int main(void) {
         }
 
         if (player == NULL) {
-            printf("Ошибка: Сначала создайте персонажа (пункт 1)!\n");
+            printf("Ошибка: Сначала создайте или загрузите персонажа!\n");
             continue;
         }
 
@@ -72,7 +106,10 @@ int main(void) {
         case 8:  search_item(player); break;
         case 9:  write_diary(player); break;
         case 10: parser(); break;
-        case 11: trip_character(player); break;
+        case 11:
+            trip_character(player);
+            save_game(player);
+            break;
         default:
             printf("Такого пункта меню нет.\n");
             break;
@@ -80,6 +117,7 @@ int main(void) {
     }
 
     if (player != NULL) {
+        show_stats(player);
         printf("Память структуры игрока по адресу %p освобождена\n", (void*)player);
         free(player);
     }

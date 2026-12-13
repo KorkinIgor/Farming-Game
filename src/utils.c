@@ -1,7 +1,8 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "utils.h"
 #include <stdio.h>
-#include <string.h> 
+#include <string.h>
+#include <stdlib.h>
 
 void cell_cleaning(void) {
     int c;
@@ -10,9 +11,9 @@ void cell_cleaning(void) {
 }
 
 void parser(void) {
-    FILE* file = fopen("input.txt", "r");
+    FILE* file = fopen("data/input.txt", "r");
     if (!file) {
-        printf("Не удалось открыть файл input.txt\n");
+        printf("Не удалось открыть файл data/input.txt\n");
         return;
     }
 
@@ -31,11 +32,10 @@ void parser(void) {
             continue;
         }
 
-        *separator = '\0'; // Разделяем строку
+        *separator = '\0';
         char* key = line;
         char* value = separator + 1;
 
-        // Убираем \n в конце value
         size_t len = strlen(value);
         if (len > 0 && value[len - 1] == '\n') value[len - 1] = '\0';
 
@@ -46,7 +46,7 @@ void parser(void) {
 
         printf("%s=%s\n", key, value);
 
-        FILE* out_file = fopen("output.txt", "a");
+        FILE* out_file = fopen("data/output.txt", "a");
         if (out_file) {
             fprintf(out_file, "%s=%s\n", key, value);
             fclose(out_file);
