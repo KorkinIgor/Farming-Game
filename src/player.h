@@ -7,12 +7,9 @@
 #define MAX_ITEMS_COUNT 10
 #define MAX_ITEM_NAME 64
 #define HOURS_IN_DAY 24
+#define MAX_ACHIEVEMENTS 10 
 
-typedef enum {
-    miner = 0,
-    scout = 1,
-    banker = 2
-} Profession;
+typedef enum { miner = 0, scout = 1, banker = 2 } Profession;
 
 typedef struct {
     int total_steps;
@@ -49,6 +46,7 @@ typedef struct {
     char index_item_array[MAX_ITEMS_COUNT][MAX_ITEM_NAME];
 
     Stats stats;
+    bool achievements[MAX_ACHIEVEMENTS];
 } Player;
 
 void init_player(Player* player);
@@ -68,4 +66,5 @@ void show_character_card(Player* player);
 void time_management(Player* player);
 void show_stats(Player* player);
 void save_game(Player* player);
-bool load_game(Player** player_ptr);
+bool load_game(Player** player_ptr, const char* filename);
+void check_achievements(Player* player, char* message); // <-- ДОБАВЛЕН ПАРАМЕТР

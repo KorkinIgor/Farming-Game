@@ -6,6 +6,20 @@
 #include <string.h>
 #include <time.h>
 
+// Массив с названиями достижений для вывода
+const char* ACH_NAMES[MAX_ACHIEVEMENTS] = {
+    "Первая кровь (Убить 1 монстра)",
+    "Лесоповал (Срубить 20 деревьев)",
+    "Спелеолог (Спуститься на 5-й этаж)",
+    "Богач (Накопить 500 золота)",
+    "Камнедробитель (Разбить 20 камней)",
+    "Травник (Собрать 10 аптечек)",
+    "Глубокий спуск (Спуститься на 10-й этаж)",
+    "Путешественник (Сделать 1000 шагов)",
+    "Охотник на монстров (Убить 10 монстров)",
+    "Дровосек-мастер (Срубить 50 деревьев)"
+};
+
 void init_player(Player* player) {
     player->current_day = 1;
     player->current_hour = 8;
@@ -36,6 +50,74 @@ void init_player(Player* player) {
     player->stats.max_damage_taken = 0;
     player->stats.min_floor_time = 999999.0;
     player->stats.total_time_played = 0;
+
+    // Обнуляем достижения при создании нового персонажа
+    for (int i = 0; i < MAX_ACHIEVEMENTS; i++) {
+        player->achievements[i] = false;
+    }
+}
+
+void check_achievements(Player* player, char* message) {
+    // 0. Первая кровь
+    if (!player->achievements[0] && player->stats.monsters_killed >= 1) {
+        player->achievements[0] = true;
+        player->gold += 50;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +50 золота.", ACH_NAMES[0]);
+    }
+    // 1. Лесоповал
+    else if (!player->achievements[1] && player->stats.trees_cut >= 20) {
+        player->achievements[1] = true;
+        player->gold += 100;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +100 золота.", ACH_NAMES[1]);
+    }
+    // 2. Спелеолог
+    else if (!player->achievements[2] && player->stats.max_depth >= 5) {
+        player->achievements[2] = true;
+        player->gold += 150;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +150 золота.", ACH_NAMES[2]);
+    }
+    // 3. Богач
+    else if (!player->achievements[3] && player->gold >= 500) {
+        player->achievements[3] = true;
+        player->gold += 250;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +250 золота.", ACH_NAMES[3]);
+    }
+    // 4. Камнедробитель
+    else if (!player->achievements[4] && player->stats.rocks_mined >= 20) {
+        player->achievements[4] = true;
+        player->gold += 100;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +100 золота.", ACH_NAMES[4]);
+    }
+    // 5. Травник
+    else if (!player->achievements[5] && player->stats.heals_collected >= 10) {
+        player->achievements[5] = true;
+        player->gold += 100;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +100 золота.", ACH_NAMES[5]);
+    }
+    // 6. Глубокий спуск
+    else if (!player->achievements[6] && player->stats.max_depth >= 10) {
+        player->achievements[6] = true;
+        player->gold += 300;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +300 золота.", ACH_NAMES[6]);
+    }
+    // 7. Путешественник
+    else if (!player->achievements[7] && player->stats.total_steps >= 1000) {
+        player->achievements[7] = true;
+        player->gold += 150;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +150 золота.", ACH_NAMES[7]);
+    }
+    // 8. Охотник на монстров
+    else if (!player->achievements[8] && player->stats.monsters_killed >= 10) {
+        player->achievements[8] = true;
+        player->gold += 200;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +200 золота.", ACH_NAMES[8]);
+    }
+    // 9. Дровосек-мастер
+    else if (!player->achievements[9] && player->stats.trees_cut >= 50) {
+        player->achievements[9] = true;
+        player->gold += 300;
+        sprintf(message, "ВЫПОЛНЕН КВЕСТ: %s! Награда: +300 золота.", ACH_NAMES[9]);
+    }
 }
 
 const char* get_profession_name(Profession prof) {
@@ -105,14 +187,6 @@ void record_file(Player* player) {
         }
     }
     fclose(file);
-}
-
-void show_inventory(Player* player) {
-    printf("\n--- Инвентарь ---\n");
-    for (int i = 0; i < MAX_INVENTORY; i++) {
-        printf("Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
-    }
-    printf("-----------------\n");
 }
 
 void input_player_name(Player* player) {
@@ -320,29 +394,12 @@ void search_unique_items(Player* player) {
     }
 }
 
-void show_stats(Player* player) {
-    printf("\n=== СТАТИСТИКА ИГРОКА: %s ===\n", player->name);
-    printf("Сделано шагов: %d\n", player->stats.total_steps);
-    printf("Срублено деревьев: %d\n", player->stats.trees_cut);
-    printf("Добыто камней: %d\n", player->stats.rocks_mined);
-    printf("Собрано аптечек: %d\n", player->stats.heals_collected);
-    printf("Побеждено монстров: %d\n", player->stats.monsters_killed);
-    printf("Максимальная глубина: Этаж %d\n", player->stats.max_depth);
-    printf("Макс. нанесенный урон: %d\n", player->stats.max_damage_dealt);
-    printf("Макс. полученный урон: %d\n", player->stats.max_damage_taken);
-
-    if (player->stats.min_floor_time < 999999.0) {
-        printf("Рекорд скорости этажа: %.1f сек.\n", player->stats.min_floor_time);
+void show_inventory(Player* player) {
+    printf("\n--- Инвентарь ---\n");
+    for (int i = 0; i < MAX_INVENTORY; i++) {
+        printf("Слот %d: %s\n", i, player->index_item_array[player->inventory[i]]);
     }
-    else {
-        printf("Рекорд скорости этажа: -\n");
-    }
-
-    int hours = (int)player->stats.total_time_played / 3600;
-    int minutes = ((int)player->stats.total_time_played % 3600) / 60;
-    int seconds = (int)player->stats.total_time_played % 60;
-    printf("Общее время в игре: %dч %dм %dс\n", hours, minutes, seconds);
-    printf("==========================\n");
+    printf("-----------------\n");
 }
 
 void create_or_reset_player(Player** player_ptr) {
@@ -378,6 +435,44 @@ void create_or_reset_player(Player** player_ptr) {
     printf("Персонаж успешно создан!\n");
 }
 
+void show_stats(Player* player) {
+    printf("\n=== СТАТИСТИКА ИГРОКА: %s ===\n", player->name);
+    printf("Сделано шагов: %d\n", player->stats.total_steps);
+    printf("Срублено деревьев: %d\n", player->stats.trees_cut);
+    printf("Добыто камней: %d\n", player->stats.rocks_mined);
+    printf("Собрано аптечек: %d\n", player->stats.heals_collected);
+    printf("Побеждено монстров: %d\n", player->stats.monsters_killed);
+    printf("Максимальная глубина: Этаж %d\n", player->stats.max_depth);
+    printf("Макс. нанесенный урон: %d\n", player->stats.max_damage_dealt);
+    printf("Макс. полученный урон: %d\n", player->stats.max_damage_taken);
+
+    if (player->stats.min_floor_time < 999999.0) {
+        printf("Рекорд скорости этажа: %.1f сек.\n", player->stats.min_floor_time);
+    }
+    else {
+        printf("Рекорд скорости этажа: -\n");
+    }
+
+    int hours = (int)player->stats.total_time_played / 3600;
+    int minutes = ((int)player->stats.total_time_played % 3600) / 60;
+    int seconds = (int)player->stats.total_time_played % 60;
+    printf("Общее время в игре: %dч %dм %dс\n", hours, minutes, seconds);
+
+    printf("\n--- ДОСТИЖЕНИЯ ---\n");
+    int unlocked_count = 0;
+    for (int i = 0; i < MAX_ACHIEVEMENTS; i++) {
+        if (player->achievements[i]) {
+            printf("[x] %s\n", ACH_NAMES[i]);
+            unlocked_count++;
+        }
+        else {
+            printf("[ ] %s\n", ACH_NAMES[i]);
+        }
+    }
+    printf("Открыто %d из %d.\n", unlocked_count, MAX_ACHIEVEMENTS);
+    printf("==========================\n");
+}
+
 void save_game(Player* player) {
     if (player == NULL) return;
     FILE* file = fopen("data/save.txt", "w");
@@ -403,14 +498,18 @@ void save_game(Player* player) {
     }
     fprintf(file, "\n");
 
+    for (int i = 0; i < MAX_ACHIEVEMENTS; i++) {
+        fprintf(file, "%d ", player->achievements[i] ? 1 : 0);
+    }
+    fprintf(file, "\n");
+
     fclose(file);
-    printf("Игра успешно сохранена в текстовый файл (data/save.txt)!\n");
+    printf("Игра успешно сохранена в текстовый файл!\n");
 }
 
-bool load_game(Player** player_ptr) {
-    FILE* file = fopen("data/save.txt", "r");
+bool load_game(Player** player_ptr, const char* filename) {
+    FILE* file = fopen(filename, "r");
     if (!file) {
-        printf("Ошибка: Файл сохранения не найден! Начните новую игру.\n");
         return false;
     }
 
@@ -460,9 +559,15 @@ bool load_game(Player** player_ptr) {
         read_check += fscanf(file, "%d", &(*player_ptr)->inventory[i]);
     }
 
+    int temp_ach;
+    for (int i = 0; i < MAX_ACHIEVEMENTS; i++) {
+        read_check += fscanf(file, "%d", &temp_ach);
+        (*player_ptr)->achievements[i] = (bool)temp_ach;
+    }
+
     fclose(file);
 
-    if (read_check < 32) {
+    if (read_check < 42) {
         printf("Ошибка: Файл сохранения поврежден!\n");
         free(*player_ptr); *player_ptr = NULL;
         return false;

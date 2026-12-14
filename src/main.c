@@ -24,19 +24,38 @@ void menu_entry(void) {
     printf("9 - записать в дневник\n");
     printf("10 - парсинг файлов\n");
     printf("11 - отправиться в приключение\n");
-    printf("[S] - Сохранить персонажа\n");
-    printf("[L] - Загрузить персонажа\n");
+    printf("[S] - Сохранить персонажа (в data/save.txt)\n");
+    printf("[L] - Загрузить персонажа (из data/save.txt)\n");
     printf("[P] - Показать статистику\n");
     printf("> ");
 }
 
-int main(void) {
+// ИЗМЕНЕННАЯ СИГНАТУРА MAIN
+int main(int argc, char* argv[]) {
     srand((unsigned int)time(NULL));
     setlocale(LC_ALL, "Russian");
     SetConsoleCP(1251);
     SetConsoleOutputCP(1251);
 
     Player* player = NULL;
+
+    if (argc > 1) {
+        printf("Попытка быстрой загрузки из файла: %s\n", argv[1]);
+
+        if (load_game(&player, argv[1])) {
+            printf("Быстрая загрузка успешна! Добро пожаловать, %s.\n", player->name);
+            printf("Нажмите Enter, чтобы перейти в меню...");
+            while (getchar() != '\n');
+        }
+        else {
+            printf("Ошибка: не удалось загрузить файл '%s'. (Возможно, он поврежден или не существует).\n", argv[1]);
+            printf("Игра запущена в обычном режиме.\n");
+            player = NULL;
+        }
+    }
+    else {
+        printf("Запуск в обычном режиме (без персонажа).\n");
+    }
 
     bool is_game = true;
 
@@ -61,7 +80,13 @@ int main(void) {
                 continue;
             }
             else if (cmd == 'L') {
-                load_game(&player);
+                // Ручная загрузка по умолчанию из data/save.txt
+                if (load_game(&player, "data/save.txt")) {
+                    printf("Персонаж успешно загружен!\n");
+                }
+                else {
+                    printf("Ошибка загрузки файла data/save.txt!\n");
+                }
                 continue;
             }
             else if (cmd == 'P') {

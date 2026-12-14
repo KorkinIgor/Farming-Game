@@ -177,7 +177,6 @@ void trip_character(Player* player) {
                                 target->hp -= dmg;
 
                                 if (dmg > player->stats.max_damage_dealt) player->stats.max_damage_dealt = dmg;
-
                                 sprintf(last_message, "Вы ударили объект на %d урона. Осталось HP: %d", dmg, target->hp > 0 ? target->hp : 0);
 
                                 if (target->hp <= 0) {
@@ -316,6 +315,19 @@ void trip_character(Player* player) {
                 strcpy(last_message, "Обморок! Экстренная эвакуация, вы потеряли половину золота.");
                 end_sub_trip = true; in_trip = false;
             }
+
+            // ==========================================
+            // ПРОВЕРКА ДОСТИЖЕНИЙ И ИХ ВЫВОД В HUD
+            // ==========================================
+            char temp_achievement_msg[256] = "";
+            check_achievements(player, temp_achievement_msg);
+
+            if (strlen(temp_achievement_msg) > 0) {
+                strcpy(last_message, temp_achievement_msg);
+            }
+            // ==========================================
+
+            if (!end_sub_trip) show_map(map);
         }
 
         for (int i = 0; i < map->height; ++i) {
